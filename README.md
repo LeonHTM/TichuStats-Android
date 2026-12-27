@@ -4,7 +4,7 @@
 </h1>
 
 ![](https://img.shields.io/badge/License-GPL-blue)
-![](https://img.shields.io/badge/Release-1.0-Beta-green)
+![](https://img.shields.io/badge/Beta-1.0-orange)
 ![](https://img.shields.io/badge/Available-Android_37+-green)
 ![](https://img.shields.io/badge/Languages-EN,_DE,_EL-blue)
 ![](https://img.shields.io/github/stars/LeonHTM/TichuStats-iOS?style=social)
