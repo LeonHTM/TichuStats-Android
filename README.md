@@ -1,6 +1,6 @@
 <h1>
   <img src="https://***REMOVED***/static/tichustats/TichuStatsIconV5-iOS-Default-128@1x.png" width="40" height="40" align="top">
-  TichuStats iOS App
+  TichuStats Android App
 </h1>
 
 ![](https://img.shields.io/badge/License-GPL-blue)
