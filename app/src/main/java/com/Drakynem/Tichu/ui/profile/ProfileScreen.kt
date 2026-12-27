@@ -44,8 +44,6 @@ private data class SettingsItem(
     val tint: Color
 )
 
-
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen() {

@@ -16,7 +16,9 @@ private val DarkColorScheme = darkColorScheme(
     primary = accentColorDark,
     onPrimary = Color.White,
     secondary = PurpleGrey80,
-    tertiary = accentColorLight
+    tertiary = accentColorLight,
+    surfaceContainer = Color(0xFF000000),
+    surface = Color(0xFF191A1D)
 )
 
 private val LightColorScheme = lightColorScheme(

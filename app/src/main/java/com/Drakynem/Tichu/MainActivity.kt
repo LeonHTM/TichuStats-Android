@@ -23,6 +23,7 @@ import com.Drakynem.Tichu.ui.play.PlayScreen
 import com.Drakynem.Tichu.ui.history.HistoryScreen
 import com.Drakynem.Tichu.ui.stats.StatsScreen
 import com.Drakynem.Tichu.ui.profile.ProfileScreen
+import androidx.compose.foundation.layout.consumeWindowInsets
 
 
 
@@ -56,8 +57,12 @@ fun AppRoot() {
                 }
             }
         }
-    ) { padding ->
-        Box(Modifier.padding(padding)) {
+    )  { padding ->
+        Box(
+            Modifier
+                .padding(padding)
+                .consumeWindowInsets(padding)
+        ) {
             when (selected) {
                 0 -> PlayScreen()
                 1 -> HistoryScreen()
