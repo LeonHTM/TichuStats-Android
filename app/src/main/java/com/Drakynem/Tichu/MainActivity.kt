@@ -1,47 +1,70 @@
+//
+//MainActivity.tk
+//TichuStats
+//
+//Created by Leon on 27.12.2026
+//
+
+
 package com.Drakynem.Tichu
 
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.Icons
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.Drakynem.Tichu.ui.theme.TichuStatsTheme
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
+import com.Drakynem.Tichu.ui.play.PlayScreen
+import com.Drakynem.Tichu.ui.history.HistoryScreen
+import com.Drakynem.Tichu.ui.stats.StatsScreen
+import com.Drakynem.Tichu.ui.profile.ProfileScreen
 
-class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent {
-            TichuStatsTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
+
+
+@Composable
+fun AppRoot() {
+    var selected by rememberSaveable { mutableIntStateOf(0) }
+    val tabs = listOf(
+        "Play" to ImageVector.vectorResource(id = R.drawable.play_arrow),
+        "History" to ImageVector.vectorResource(id = R.drawable.schedule),
+        "Stats" to ImageVector.vectorResource(id = R.drawable.bar_chart),
+        "Profile" to Icons.Filled.Person
+    )
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar(
+                containerColor = MaterialTheme.colorScheme.surface
+            ) {
+                tabs.forEachIndexed { index, (label, icon) ->
+                    NavigationBarItem(
+                        selected = selected == index,
+                        onClick = { selected = index },
+                        icon = { Icon(icon, contentDescription = null) },
+                        label = { Text(label) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.tertiary
+                        )
                     )
                 }
+            }
+        }
+    ) { padding ->
+        Box(Modifier.padding(padding)) {
+            when (selected) {
+                0 -> PlayScreen()
+                1 -> HistoryScreen()
+                2 -> StatsScreen()
+                3 -> ProfileScreen()
             }
         }
     }
 }
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    TichuStatsTheme {
-        Greeting("Android")
-    }
-}
