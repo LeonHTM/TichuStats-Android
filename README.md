@@ -5,9 +5,9 @@
 
 ![](https://img.shields.io/badge/License-GPL-blue)
 ![](https://img.shields.io/badge/Beta-1.0-orange)
-![](https://img.shields.io/badge/Available-Android_37+-green)
+![](https://img.shields.io/badge/Available-Android_17+-green)
 ![](https://img.shields.io/badge/Languages-EN,_DE,_EL-blue)
-![](https://img.shields.io/github/stars/LeonHTM/TichuStats-iOS?style=social)
+![](https://img.shields.io/github/stars/LeonHTM/TichuStats-Android?style=social)
 
 TichuStats is the ultimate companion app for the popular card game Tichu. Keep score of your games and discover detailed stats about your performance, with the best Tichu scoring experience on Smartphone and Tablet. It is made by fans for fans.
 
@@ -39,7 +39,7 @@ TichuStats does not collect any sensitive data. We collect only the data necessa
 Read the full [Privacy Policy](https://***REMOVED***/privacy).
 
 ### Requirements
-TichuStats requires Android 37 or later and relies on an internet connection. We recommend Wi-Fi, although it also works on mobile data.
+TichuStats requires Android 17 or later and relies on an internet connection. We recommend Wi-Fi, although it also works on mobile data.
 
 ### Open Source
 TichuStats is open source:
