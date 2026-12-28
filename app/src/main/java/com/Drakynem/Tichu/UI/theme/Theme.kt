@@ -1,6 +1,5 @@
-package com.Drakynem.Tichu.ui.theme
+package com.Drakynem.Tichu.UI.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme

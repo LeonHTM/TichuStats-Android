@@ -5,7 +5,7 @@
 //Created by Leon on 27.12.2026
 //
 
-package com.Drakynem.Tichu.ui.profile
+package com.Drakynem.Tichu.UI.profile
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -30,11 +30,9 @@ import com.Drakynem.Tichu.BuildConfig
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.unit.dp
 
 private data class SettingsItem(
     val title: String,

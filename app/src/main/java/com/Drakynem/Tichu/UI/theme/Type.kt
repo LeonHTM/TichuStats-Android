@@ -1,4 +1,4 @@
-package com.Drakynem.Tichu.ui.theme
+package com.Drakynem.Tichu.UI.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle

@@ -11,7 +11,6 @@ package com.Drakynem.Tichu
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,10 +18,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
-import com.Drakynem.Tichu.ui.play.PlayScreen
-import com.Drakynem.Tichu.ui.history.HistoryScreen
-import com.Drakynem.Tichu.ui.stats.StatsScreen
-import com.Drakynem.Tichu.ui.profile.ProfileScreen
+import com.Drakynem.Tichu.UI.play.PlayScreen
+import com.Drakynem.Tichu.UI.history.HistoryScreen
+import com.Drakynem.Tichu.UI.stats.StatsScreen
+import com.Drakynem.Tichu.UI.profile.ProfileScreen
 import androidx.compose.foundation.layout.consumeWindowInsets
 
 

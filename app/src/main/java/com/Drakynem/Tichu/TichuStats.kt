@@ -10,7 +10,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.Drakynem.Tichu.ui.theme.TichuStatsTheme
+import com.Drakynem.Tichu.UI.theme.TichuStatsTheme
 
 class TichuStats : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

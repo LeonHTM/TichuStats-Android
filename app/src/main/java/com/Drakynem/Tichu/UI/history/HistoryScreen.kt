@@ -1,11 +1,11 @@
 //
-//StatsScreen
+//HistoryScreen
 //TichuStats
 //
 //Created by Leon on 27.12.2026
 //
 
-package com.Drakynem.Tichu.ui.stats
+package com.Drakynem.Tichu.UI.history
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
@@ -15,7 +15,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StatsScreen() {
+fun HistoryScreen() {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val background = MaterialTheme.colorScheme.surfaceContainer
 
@@ -24,7 +24,7 @@ fun StatsScreen() {
         containerColor = background,
         topBar = {
             TopAppBar(
-                title = { Text("Stats") },
+                title = { Text("History") },
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = background,
@@ -33,6 +33,6 @@ fun StatsScreen() {
             )
         }
     ) { padding ->
-        Text("StatsScreen", Modifier.padding(padding))
+        Text("HistoryScreen", Modifier.padding(padding))
     }
 }
