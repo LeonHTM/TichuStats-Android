@@ -45,6 +45,7 @@ TichuStats requires Android 17 or later and relies on an internet connection. We
 TichuStats is open source:
 
 - [Android Client](https://github.com/LeonHTM/TichuStats-Android)
+- [iOS Client](https://github.com/LeonHTM/TichuStats-iOS)
 - [Server](https://github.com/LeonHTM/TichuStats-Server)
 - [Marketing Site](https://github.com/LeonHTM/***REMOVED***)
 
