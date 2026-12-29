@@ -1,5 +1,5 @@
 //
-//PlayScreen
+//PlayScreen.kt
 //TichuStats
 //
 //Created by Leon on 27.12.2026

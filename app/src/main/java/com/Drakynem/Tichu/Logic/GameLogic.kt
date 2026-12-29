@@ -1,6 +1,6 @@
 @file:Suppress("unused")
 //
-//GameLogic
+//GameLogic.kt
 //TichuStats
 //
 //Created by Leon on 28.12.2026

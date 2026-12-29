@@ -14,10 +14,15 @@ android {
         applicationId = "com.Drakynem.Tichu"
         minSdk = 24
         targetSdk = 37
-        versionCode = 15
+        versionCode = 19
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "API_URL", "\"***REMOVED***\"")
+        buildConfigField("String", "DEV_API_URL", "\"***REMOVED***\"")
+        buildConfigField("String", "APP_TOKEN", "\"***REMOVED***\"")
+        buildConfigField("String", "FRONT_URL", "\"***REMOVED***\"")
     }
 
     buildTypes {
@@ -47,6 +52,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:${libs.versions.lifecycleRuntimeKtx.get()}")
     //Network requests
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

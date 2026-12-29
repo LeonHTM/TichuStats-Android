@@ -1,5 +1,5 @@
 //
-//MainActivity.tk
+//MainActivity.kt
 //TichuStats
 //
 //Created by Leon on 27.12.2026
@@ -23,6 +23,9 @@ import com.Drakynem.Tichu.UI.history.HistoryScreen
 import com.Drakynem.Tichu.UI.stats.StatsScreen
 import com.Drakynem.Tichu.UI.profile.ProfileScreen
 import androidx.compose.foundation.layout.consumeWindowInsets
+import com.Drakynem.Tichu.Services.NetworkService
+import com.Drakynem.Tichu.Login.LoginScreen
+import androidx.compose.material3.ModalBottomSheet
 
 
 
@@ -35,38 +38,51 @@ fun AppRoot() {
         "Stats" to ImageVector.vectorResource(id = R.drawable.bar_chart),
         "Profile" to Icons.Filled.Person
     )
+    val userId by NetworkService.storage.userId.flow.collectAsState(initial = -69420)
 
-    Scaffold(
-        bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface
+    if (userId == -69420){
+        Scaffold(){padding ->
+            Box(
+                Modifier
+                    .padding(padding)
+                    .consumeWindowInsets(padding)
             ) {
-                tabs.forEachIndexed { index, (label, icon) ->
-                    NavigationBarItem(
-                        selected = selected == index,
-                        onClick = { selected = index },
-                        icon = { Icon(icon, contentDescription = null) },
-                        label = { Text(label) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            indicatorColor = MaterialTheme.colorScheme.tertiary
-                        )
-                    )
-                }
+                LoginScreen()
             }
         }
-    )  { padding ->
-        Box(
-            Modifier
-                .padding(padding)
-                .consumeWindowInsets(padding)
-        ) {
-            when (selected) {
-                0 -> PlayScreen()
-                1 -> HistoryScreen()
-                2 -> StatsScreen()
-                3 -> ProfileScreen()
+    } else{
+        Scaffold(
+            bottomBar = {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ) {
+                    tabs.forEachIndexed { index, (label, icon) ->
+                        NavigationBarItem(
+                            selected = selected == index,
+                            onClick = { selected = index },
+                            icon = { Icon(icon, contentDescription = null) },
+                            label = { Text(label) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.tertiary
+                            )
+                        )
+                    }
+                }
+            }
+        ) { padding ->
+            Box(
+                Modifier
+                    .padding(padding)
+                    .consumeWindowInsets(padding)
+            ) {
+                when (selected) {
+                    0 -> PlayScreen()
+                    1 -> HistoryScreen()
+                    2 -> StatsScreen()
+                    3 -> ProfileScreen()
+                }
             }
         }
     }
