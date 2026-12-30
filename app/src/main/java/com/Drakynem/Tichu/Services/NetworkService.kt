@@ -32,6 +32,19 @@ import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
+import android.util.Log
+import org.json.JSONException
+import org.json.JSONObject
+import kotlin.math.sign
+import com.Drakynem.Tichu.Logic.SortBy
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 
 enum class URLChoice{
@@ -40,6 +53,10 @@ enum class URLChoice{
     devApi
 }
 
+data class ApiResponse(
+    val code: Int,
+    val body: String
+)
 fun getURL(url: URLChoice,auth: Boolean = false): String {
     val apiURL = BuildConfig.API_URL
     val devApiURL = BuildConfig.DEV_API_URL
@@ -54,14 +71,22 @@ fun getURL(url: URLChoice,auth: Boolean = false): String {
     }
 
 }
+
+
 object NetworkService {
+
+    private val serviceScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO
+    )
 
     //DataStore
     lateinit var storage: Storage
         private set
 
     fun init(context: Context) {
-        storage = Storage(context)
+        val appContext = context.applicationContext
+        storage = Storage(appContext)
+        keychain = KeychainStore(appContext)
     }
 
     // Games Stuff
@@ -98,6 +123,19 @@ object NetworkService {
     val appToken = BuildConfig.APP_TOKEN
 
 
+    fun launchNetwork(
+        block: suspend CoroutineScope.() -> Unit
+    ) {
+        serviceScope.launch {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("NetworkService", "Network operation failed", e)
+            }
+        }
+    }
     private fun authorizedRequest(url: String, method: String = "GET", body: RequestBody? = null): Request =
         Request.Builder()
             .url(url=url)
@@ -117,18 +155,19 @@ object NetworkService {
 
     private val client = OkHttpClient()
 
-    private suspend fun send(request: Request): String =
+    private suspend fun send(request: Request): ApiResponse =
         withContext(Dispatchers.IO) {
             client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-                response.body?.string() ?: ""
+                ApiResponse(
+                    code = response.code,
+                    body = response.body?.string() ?: ""
+                )
             }
         }
 
 
     suspend fun sendMail(mail:String): Boolean{
         val url: String = "${apiURL.value}/login/request-code"
-        println(url)
         val languageCode = Locale.getDefault().language
         val body = buildJsonObject{
             put("email",mail)
@@ -140,11 +179,326 @@ object NetworkService {
             val data = send(request)
             true
         }catch (e: IOException) {
-            println("verifyLoginCode failed: ${e.message}")
+            println("sendMail failed: ${e.message}")
             false
         }
     }
-    fun verifyLoginCode(){}
-    fun logout(){}
-    fun addProfile(){}
+    suspend fun verifyLoginCode(mail: String, code: String, name: String): Boolean{
+        val url: String = "${apiURL.value}/login/verify-code"
+        val body = buildJsonObject {
+            put("email",mail)
+            put("code",code)
+        }.toString().toRequestBody("application/json".toMediaType())
+        val request = appAuthorizedRequest(url=url,method="POST",body=body)
+
+        return try {
+            val response = send(request)
+
+            if (response.code !in 200..299) {
+                Log.e("NetworkService", "Login failed: HTTP ${response.code}: ${response.body}")
+                return false
+            }
+
+            val json = JSONObject(response.body)
+            val exists = json.opt("exists") as? Boolean ?: return false
+
+            if (exists) {
+                val token = json.opt("token") as? String ?: run {
+                    Log.e("NetworkService", "Existing user: missing token")
+                    return false
+                }
+                val userId = json.opt("id") as? Int ?: run {
+                    Log.e("NetworkService", "Existing user: missing id")
+                    return false
+                }
+
+                completeAuth(token=token,userId = userId)
+                println("Exisintg user")
+                return true
+            } else {
+                val signUpToken = json.opt("signup_token") as? String ?: run{
+                    Log.e("NetworkService", "New user: missing singup token")
+                    return false
+                }
+
+                val newId = addProfile(signupToken=signUpToken,name=name)
+                println("New User has been created")
+                return newId != null
+            }
+        }catch (e: IOException) {
+            println("verificaiont failed: ${e.message}")
+            false
+        }
+        catch (e: JSONException) {
+            Log.e("NetworkService", "verifyLoginCode: invalid JSON: ${e.message}")
+            false
+        }
+
+
+
+    }
+    private suspend fun completeAuth(token: String, userId: Int) {
+        Log.e("NetworkService", "completeAuth() called, userId=$userId")
+        withContext(Dispatchers.Main) {
+            authToken = token
+            storage.userId.set(userId)
+            isLoading.value = true
+            // TODO: SocketService.refreshAuth()
+        }
+
+        try {
+            // TODO: registerDevice(profileId = userId, deviceToken = pendingDeviceToken)
+            fetch(true)
+        } finally {
+            withContext(Dispatchers.Main) {
+                isLoading.value = false
+                println("Succefull completeAUth")
+            }
+        }
+    }
+    suspend fun addProfile(signupToken: String, name: String): Int? {
+        val body = buildJsonObject {
+            put("signup_token", signupToken)
+            put("name", name)
+        }.toString().toRequestBody("application/json".toMediaType())
+
+        val request = appAuthorizedRequest(url = "${apiURL.value}/add_profile", method = "POST", body = body)
+
+        return try {
+            val response = send(request)
+            if (response.code !in 200..299) {
+                Log.e("NetworkService", "addProfile failed: HTTP ${response.code}: ${response.body}")
+                return null
+            }
+            val json = JSONObject(response.body)
+            val token = json.opt("token") as? String
+            val id = json.opt("id") as? Int
+
+            if (token != null && id != null) {
+                completeAuth(token = token, userId = id)
+            }
+            id
+        } catch (e: IOException) {
+            Log.e("NetworkService", "addProfile failed: ${e.message}")
+            null
+        } catch (e: JSONException) {
+            Log.e("NetworkService", "addProfile: invalid JSON: ${e.message}")
+            null
+        }
+    }
+    suspend fun logout(profileId: Int, local: Boolean){
+        if (!local){
+            val url = "${apiURL.value}/logout/$profileId"
+            val body = buildJsonObject {
+                put("device_token",storage.pendingDeviceToken.get())
+            }.toString().toRequestBody("application/json".toMediaType())
+
+            val request = authorizedRequest(url= url,method= "POST",body=body)
+
+            try{
+                val data = send(request)
+            }catch (e: IOException) {
+                Log.e("NetworkService", "addProfile failed: ${e.message}")
+            }
+
+        }
+        withContext(Dispatchers.Main){
+            authToken = ""
+            storage.userId.set(-69420)
+            storage.userName.set("Unknown")
+            //TODO: DELETE USER IAMGE DATA
+            storage.userElo.set(1000.0)
+            storage.statsList.set(emptyList())
+            storage.defaultTarget.set(1000)
+            storage.dragMode.set(false)
+            storage.defaultAllowPingus.set(true)
+            storage.sortByProfiles.set(SortBy.nameDown)
+            storage.sortByStats.set(SortBy.valueDown)
+            storage.favDic.set(emptyMap())
+            statHistory.value = emptyMap()
+
+            //TODO: Widgets Deletion
+        }
+    }
+
+    suspend fun fetchProfiles(): Boolean {
+        val currentUserId = storage.userId.get()
+        Log.e("NetworkService", "fetchProfiles() STARTED")
+
+        if (currentUserId == -69420 || authToken.isEmpty()) {
+            logout(profileId = currentUserId, local = true)
+            return false
+        }
+
+        val url = "${apiURL.value}/profilessimple"
+        val request = authorizedRequest(url = url, method = "GET")
+
+        return try {
+            val response = send(request)
+            if (response.code == 401) {
+                // Token revoked or account deleted
+                logout(profileId = currentUserId, local = true)
+                return false
+            }
+
+            if (response.code !in 200..299) {
+                Log.e("NetworkService", "fetchProfiles HTTP ${response.code}: ${response.body}")
+                return false
+            }
+
+            // Decode profiles
+            val decoded = withContext(Dispatchers.Default) {
+                flexibleJson.decodeFromString<List<Profile>>(response.body)
+            }
+
+            withContext(Dispatchers.Main) {
+                val oldProfiles = profiles.value.associateBy { it.id }
+
+                profiles.value = decoded.map { newProfile ->
+                    val old = oldProfiles[newProfile.id]
+
+                    if (old != null) {
+                        // Preserve locally loaded statistics
+                        newProfile.copy(
+                            allTime = old.allTime,
+                            year = old.year,
+                            month = old.month,
+                            week = old.week,
+                            day = old.day
+                        )
+                    } else {
+                        newProfile
+                    }
+                }
+
+                decoded.firstOrNull { it.id == currentUserId }?.let { profile ->
+                    storage.userName.set(profile.name ?: "Unknown")
+                    storage.userElo.set(profile.elo ?: 1000.0)
+                }
+                Log.d("NetworkService", "Current user ID: $currentUserId")
+                Log.d("NetworkService", "Fetched profile IDs")
+                Log.d("NetworkService", "Fetched usernames")
+            }
+
+            //TODO: fetchProfileImages()
+            true
+        } catch (e: IOException) {
+            Log.e("NetworkService", "fetchProfiles network error: ${e.message}")
+            false
+        } catch (e: Exception) {
+            Log.e("NetworkService", "fetchProfiles error: ${e.message}", e)
+            false
+        }
+    }
+
+    suspend fun fetch(load: Boolean) = coroutineScope {
+        val currentUserId = storage.userId.get()
+
+        if (currentUserId == -69420 || authToken.isEmpty()) {
+            return@coroutineScope
+        }
+
+        if (load) {
+            isLoading.value = true
+        }
+
+        try {
+            awaitAll(
+                async {
+                    val success = fetchProfiles()
+                    println("FETCHED PROFILES")
+
+                    withContext(Dispatchers.Main) {
+                        fetchFailed.value = !success
+                    }
+
+                    if (!success) {
+                        throw CancellationException("Profile fetch failed")
+                    }
+
+                    val matchFound = profiles.value.any {
+                        it.id == currentUserId
+                    }
+
+                    if (!matchFound) {
+                        logout(profileId = currentUserId, local = true)
+                        throw CancellationException("Profile not found")
+                    }
+
+                    // TODO: fetchSelectedProfilesStats()
+                }
+
+                //TODO: fetchFriends
+                //TODO : fetchFriendRequests
+                //TODO: fetchProfileGames
+                //TODO: fetchEloHistory
+                //TODO: fetchProfileSettings
+            )
+        } finally {
+            if (load) {
+                isLoading.value = false
+            }
+        }
+    }
+
+
+
+    //USED IN PLAYSCREEN TO REFRESH
+    suspend fun fetchProfileStuff() = coroutineScope {
+        val currentUserId = storage.userId.get()
+
+        awaitAll(
+            async { fetchOwnProfile() },
+            //async { fetchFriends(profileId = currentUserId) },
+            //async { fetchFriendRequests(profileId = currentUserId) },
+            //async { fetchProfileSettings(profileId = currentUserId) }
+        )
+    }
+
+    suspend fun fetchOwnProfile(): Profile?{
+        val currentUserId = storage.userId.get()
+        if (currentUserId == -69420 || authToken.isEmpty()) return null
+        val url = "${apiURL.value}/profile/$currentUserId"
+        val request = authorizedRequest(url=url,method="GET")
+
+        try{
+            val response = send(request)
+            if (response.code == 401){
+                logout(profileId= currentUserId,local=true)
+            }else if (response.code != 200){
+                println("fetchOwnProfile Failed: ${response.body}")
+                return null
+            }
+            val profile = withContext(Dispatchers.Default) {
+                flexibleJson.decodeFromString<Profile>(response.body)
+            }
+            withContext(Dispatchers.Main){
+                val index = profiles.value.indexOfFirst { it.id == currentUserId }
+                if (index != -1){
+                    val old = profiles.value[index]
+
+                    val updated = profile.copy(
+                        allTime = old.allTime,
+                        year = old.year,
+                        month = old.month,
+                        week = old.week,
+                        day = old.day
+                    )
+                    profiles.value = profiles.value.toMutableList().apply {
+                        this[index] = updated
+                    }
+
+                }else{
+                    profiles.value = profiles.value + profile
+                }
+                storage.userName.set(profile.name ?: "Unknown")
+                storage.userElo.set(profile.elo ?: 1000.0)
+            }
+            return profile
+        }catch (e: IOException) {
+            println("sendMail failed: ${e.message}")
+            return null
+        }
+
+    }
 }

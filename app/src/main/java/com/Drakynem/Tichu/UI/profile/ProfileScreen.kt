@@ -33,39 +33,79 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.Drakynem.Tichu.Services.NetworkService
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 
 private data class SettingsItem(
     val title: String,
     val subtitle: String,
     val icon: ImageVector,
     val circle: Color,
-    val tint: Color
+    val tint: Color,
+    val onClick: () -> Unit
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfileScreen() {
+fun ProfileScreen(onNavigate: (String) -> Unit = {}) {
+    val scope = rememberCoroutineScope()
+    val userId by NetworkService.storage.userId.flow.collectAsState(
+        initial = null
+    )
+    val userName by NetworkService.storage.userName.flow.collectAsState(
+        initial = "Unknown"
+    )
+
     val groups = listOf(
         listOf(
-            SettingsItem("General", "Games, Players and Statistics", ImageVector.vectorResource(id = R.drawable.settings),
+            SettingsItem(
+                "General", "Games, Players and Statistics",
+                ImageVector.vectorResource(R.drawable.settings),
                 Color(0xFFD9D9D9), Color(0xFF454545)
-            ),
-            SettingsItem("Username", "Edit LeonHTM", Icons.Filled.Person,
-                Color(0xFFC8DAF4), Color(0xFF063E99)),
-            SettingsItem("Friends", "Request and Remove", ImageVector.vectorResource(id = R.drawable.group),
+            ) { onNavigate("general") },
+
+            SettingsItem(
+                "Username", "Edit $userName",
+                Icons.Filled.Person,
                 Color(0xFFC8DAF4), Color(0xFF063E99)
-            ),
-            SettingsItem("Security & Privacy", "Passkeys and Privacy Policy", ImageVector.vectorResource(id = R.drawable.shield),
+            ) { onNavigate("username") },
+
+            SettingsItem(
+                "Friends", "Request and Remove",
+                ImageVector.vectorResource(R.drawable.group),
+                Color(0xFFC8DAF4), Color(0xFF063E99)
+            ) { onNavigate("friends") },
+
+            SettingsItem(
+                "Security & Privacy", "Passkeys and Privacy Policy",
+                ImageVector.vectorResource(R.drawable.shield),
                 Color(0xFFA5E2F4), Color(0xFF054B5A)
-            ),
-            SettingsItem("Export & Source Code","Export, Contact and Source Code", ImageVector.vectorResource(id = R.drawable.download),
-                Color(0xFFA5E2F4), Color(0xFF054B5A))
+            ) { onNavigate("security") },
+
+            SettingsItem(
+                "Export & Source Code", "Export, Contact and Source Code",
+                ImageVector.vectorResource(R.drawable.download),
+                Color(0xFFA5E2F4), Color(0xFF054B5A)
+            ) { onNavigate("export") }
         ),
         listOf(
-            SettingsItem("Log Out","Username", ImageVector.vectorResource(id = R.drawable.logout),
-                Color(0xFFD9D9D9), Color(0xFF454545)),
-            SettingsItem("Delete Account","Username", ImageVector.vectorResource(id = R.drawable.delete),
-                MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.primary)
+            SettingsItem(
+                "Log Out", "Sign out of your account",
+                ImageVector.vectorResource(R.drawable.logout),
+                Color(0xFFD9D9D9), Color(0xFF454545)
+            ) { scope.launch{
+                NetworkService.logout(profileId=NetworkService.storage.userId.get(), local=false)
+            } },
+
+            SettingsItem(
+                "Delete Account", "Permanently delete your account",
+                ImageVector.vectorResource(R.drawable.delete),
+                MaterialTheme.colorScheme.tertiary,
+                MaterialTheme.colorScheme.primary
+            ) {  }
         )
     )
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -107,7 +147,7 @@ fun ProfileScreen() {
                             .clip(CircleShape)
                     )
                     Text(
-                        "LeonHTM",
+                        userName,
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.headlineLarge,
@@ -163,7 +203,9 @@ private fun SettingsGroup(items: List<SettingsItem>) {
     ) {
         items.forEachIndexed { index, item ->
             ListItem(
-                modifier = Modifier.clickable { /* open detail screen */ },
+                modifier = Modifier.clickable {
+                    item.onClick()
+                },
                 leadingContent = {
                     Box(
                         modifier = Modifier
@@ -179,11 +221,13 @@ private fun SettingsGroup(items: List<SettingsItem>) {
                         )
                     }
                 },
-
                 headlineContent = { Text(item.title) },
                 supportingContent = { Text(item.subtitle) },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                colors = ListItemDefaults.colors(
+                    containerColor = Color.Transparent
+                )
             )
+
             if (index < items.lastIndex) {
                 HorizontalDivider(
                     thickness = 2.dp,
@@ -191,7 +235,5 @@ private fun SettingsGroup(items: List<SettingsItem>) {
                 )
             }
         }
-
     }
-
 }
