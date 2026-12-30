@@ -22,7 +22,6 @@ import com.Drakynem.Tichu.BuildConfig
 import com.Drakynem.Tichu.Logic.KeychainStore
 import okhttp3.Request
 import okhttp3.RequestBody
-import android.net.Uri
 import java.util.Locale
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -35,12 +34,10 @@ import okhttp3.OkHttpClient
 import android.util.Log
 import org.json.JSONException
 import org.json.JSONObject
-import kotlin.math.sign
 import com.Drakynem.Tichu.Logic.SortBy
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.async
-import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -57,7 +54,7 @@ data class ApiResponse(
     val code: Int,
     val body: String
 )
-fun getURL(url: URLChoice,auth: Boolean = false): String {
+fun getURL(url: URLChoice): String {
     val apiURL = BuildConfig.API_URL
     val devApiURL = BuildConfig.DEV_API_URL
     val frontURL = BuildConfig.FRONT_URL

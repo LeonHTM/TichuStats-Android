@@ -25,7 +25,6 @@ import com.Drakynem.Tichu.UI.profile.ProfileScreen
 import androidx.compose.foundation.layout.consumeWindowInsets
 import com.Drakynem.Tichu.Services.NetworkService
 import com.Drakynem.Tichu.Login.LoginScreen
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Alignment
 
