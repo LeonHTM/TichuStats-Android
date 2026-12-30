@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.material3.TextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.foundation.layout.Column
@@ -34,7 +33,6 @@ import com.Drakynem.Tichu.R
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.animation.*
@@ -47,18 +45,13 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.milliseconds
 
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen() {
-    val background = MaterialTheme.colorScheme.surfaceContainer
-
-    Scaffold(
-    ) { padding ->
-        LoginBox(
-            modifier = Modifier.padding(padding)
-        )
+    Scaffold{ padding ->
+        LoginBox(modifier = Modifier.padding(padding))
     }
 }
 
@@ -76,7 +69,7 @@ fun LoginBox(modifier: Modifier = Modifier) {
     var showRedMail by remember { mutableStateOf(false) }
     var focusMail by remember { mutableStateOf(false) }
 
-    if (showSheet == false) {
+    if (!showSheet) {
         mail = ""
         showRedMail = false
         showCodeEnterer = false
@@ -192,7 +185,7 @@ fun LoginBox(modifier: Modifier = Modifier) {
 
                         LaunchedEffect(Unit) {
                             if (focusMail) {
-                                delay(300)
+                                delay(300.milliseconds)
                                 mailFocus.requestFocus()
                                 keyboard?.show()
                                 focusMail = false
