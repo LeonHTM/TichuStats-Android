@@ -1,5 +1,5 @@
 <h1>
-  <img src="https://***REMOVED***/static/tichustats/TichuStatsIconV5-iOS-Default-128@1x.png" width="40" height="40" align="top">
+  <img src="https://tichustats.app/static/tichustats/TichuStatsIconV5-iOS-Default-128@1x.png" width="40" height="40" align="top">
   TichuStats Android App
 </h1>
 
@@ -36,7 +36,7 @@ TichuStats is **free** and **without ads**. It is a passion project developed by
 ### Privacy
 TichuStats does not collect any sensitive data. We collect only the data necessary for the core functionality of the app, plus the Tichu data you enter yourself. You can export the data you enter at any time in JSON format, and your data is fully deleted once you delete your account.
 
-Read the full [Privacy Policy](https://***REMOVED***/privacy).
+Read the full [Privacy Policy](https://tichustats.app/privacy).
 
 ### Requirements
 TichuStats requires Android 17 or later and relies on an internet connection. We recommend Wi-Fi, although it also works on mobile data.
@@ -47,7 +47,7 @@ TichuStats is open source:
 - [Android Client](https://github.com/LeonHTM/TichuStats-Android)
 - [iOS Client](https://github.com/LeonHTM/TichuStats-iOS)
 - [Server](https://github.com/LeonHTM/TichuStats-Server)
-- [Marketing Site](https://github.com/LeonHTM/***REMOVED***)
+- [Marketing Site](https://github.com/LeonHTM/tichustats.app)
 
 ### Support
 If you are having problems or want to give feedback, contact us at [leon@tichu.dev](mailto:leon@tichu.dev).

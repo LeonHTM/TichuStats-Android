@@ -1,8 +1,16 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     kotlin("plugin.serialization") version "2.2.10"
 }
+
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun secret(name: String) = "\"${localProps.getProperty(name, "")}\""
 
 android {
     namespace = "com.Drakynem.Tichu"
@@ -18,11 +26,11 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "API_URL", secret("API_URL"))
+        buildConfigField("String", "DEV_API_URL", secret("DEV_API_URL"))
+        buildConfigField("String", "APP_TOKEN", secret("APP_TOKEN"))
+        buildConfigField("String", "FRONT_URL", secret("FRONT_URL"))
 
-        buildConfigField("String", "API_URL", "\"***REMOVED***\"")
-        buildConfigField("String", "DEV_API_URL", "\"***REMOVED***\"")
-        buildConfigField("String", "APP_TOKEN", "\"***REMOVED***\"")
-        buildConfigField("String", "FRONT_URL", "\"***REMOVED***\"")
     }
 
     buildTypes {
