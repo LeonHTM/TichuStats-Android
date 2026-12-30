@@ -30,7 +30,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.Drakynem.Tichu.R
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.painterResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
+import com.Drakynem.Tichu.Services.NetworkService
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -95,8 +100,8 @@ fun PlayScreen() {
                 onClick = { /* secondary action */ },
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .offset(y = 30.dp)
-                    .padding(16.dp),
+                    .offset(y = 35.dp)
+                    .padding(start=16.dp),
                 containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.primary
             ) {
@@ -116,8 +121,8 @@ fun PlayScreen() {
                 onClick = { /* secondary action */ },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .offset(y = 30.dp)
-                    .padding(16.dp),
+                    .offset(y = 35.dp)
+                    .padding(end=16.dp),
                 containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.primary
             ) {
@@ -164,6 +169,16 @@ private fun Team1Header(){
 @Composable
 private fun Team1() {
 
+
+    val userId by NetworkService.storage.userId.flow.collectAsState(
+        initial = null
+    )
+    val userName by NetworkService.storage.userName.flow.collectAsState(
+        initial = "Unknown"
+    )
+    val profiles by NetworkService.profiles.collectAsStateWithLifecycle()
+    val userProfile = profiles.find { it.id == userId }
+
     Card(
         modifier = Modifier.padding(horizontal = 16.dp),
         shape = MaterialTheme.shapes.extraLarge,
@@ -174,11 +189,11 @@ private fun Team1() {
         ListItem(
             modifier = Modifier.clickable { /* open detail screen */ },
             leadingContent = {
-                Image(
-                    painter = painterResource(R.drawable.pfptest),
+                AsyncImage(
+                    model = NetworkService.profileImageUrl(userProfile?.profileImageUrl),
                     contentDescription = "Profile picture",
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier
+                    modifier  = Modifier
                         .size(45.dp)
                         .clip(CircleShape)
                 )
@@ -193,7 +208,7 @@ private fun Team1() {
                 ){
 
                 Text(
-                    "Leon",
+                    userName,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
                 )

@@ -22,7 +22,7 @@ android {
         applicationId = "com.Drakynem.Tichu"
         minSdk = 24
         targetSdk = 37
-        versionCode = 21
+        versionCode = 24
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -54,12 +54,18 @@ android {
 
 dependencies {
     // JSON, and java.time on API 24/25
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     //CollectAsStateWithLifecycle()
     implementation("androidx.lifecycle:lifecycle-runtime-compose:${libs.versions.lifecycleRuntimeKtx.get()}")
     //Network requests
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("io.socket:socket.io-client:2.1.1") {
+        exclude(group = "org.json", module = "json") // Android already has it
+    }
+    implementation("io.coil-kt.coil3:coil-compose:3.3.0")
+    implementation("androidx.navigation:navigation-compose:2.9.0")
+    implementation("io.coil-kt.coil3:coil-network-okhttp:3.3.0")
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

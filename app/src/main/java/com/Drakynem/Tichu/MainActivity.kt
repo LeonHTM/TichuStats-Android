@@ -24,13 +24,17 @@ import com.Drakynem.Tichu.UI.stats.StatsScreen
 import com.Drakynem.Tichu.UI.profile.ProfileScreen
 import androidx.compose.foundation.layout.consumeWindowInsets
 import com.Drakynem.Tichu.Services.NetworkService
-import com.Drakynem.Tichu.Login.LoginScreen
+import com.Drakynem.Tichu.UI.login.LoginScreen
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.layout
 
 
 @Composable
 fun AppRoot() {
+    LaunchedEffect(Unit) {
+        NetworkService.fetch(load = true)
+    }
     var selected by rememberSaveable { mutableIntStateOf(0) }
 
     val tabs = listOf(
@@ -91,16 +95,29 @@ fun AppRoot() {
                         .padding(padding)
                         .consumeWindowInsets(padding)
                 ) {
-                    when (selected) {
-                        0 -> PlayScreen()
-                        1 -> HistoryScreen()
-                        2 -> StatsScreen()
-                        3 -> ProfileScreen()
+                    tabs.forEachIndexed { index, _ ->
+                        key(index) {
+                            Box(
+                                Modifier
+                                    .fillMaxSize()
+                                    .layout { measurable, constraints ->
+                                        val placeable = measurable.measure(constraints)
+                                        layout(placeable.width, placeable.height) {
+                                            if (selected == index) placeable.place(0, 0)
+                                        }
+                                    }
+                            ) {
+                                when (index) {
+                                    0 -> PlayScreen()
+                                    1 -> HistoryScreen()
+                                    2 -> StatsScreen()
+                                    3 -> ProfileScreen()
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
     }
 }
-
-

@@ -6,8 +6,9 @@
 //Created by Leon on 27.12.2026
 //
 
-package com.Drakynem.Tichu.Login
+package com.Drakynem.Tichu.UI.login
 
+import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
@@ -46,12 +47,66 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.Drakynem.Tichu.UI.profile.SubPage
+import com.Drakynem.Tichu.UI.profile.EditNameScreen
 
 
 @Composable
 fun LoginScreen() {
-    Scaffold{ padding ->
-        LoginBox(modifier = Modifier.padding(padding))
+    val navController = rememberNavController()
+    val showSheet = remember { mutableStateOf(false) }
+    var chosenName by rememberSaveable { mutableStateOf("") }
+    val back: () -> Unit = {
+        if (navController.previousBackStackEntry != null) navController.popBackStack()
+    }
+
+    NavHost(
+        navController = navController,
+        startDestination = "welcome",
+        enterTransition = {
+            slideInHorizontally(tween(450)) { it / 4 } + fadeIn(tween(300, delayMillis = 80))
+        },
+        exitTransition = {
+            slideOutHorizontally(tween(450)) { -it / 4 } + fadeOut(tween(100))
+        },
+        popEnterTransition = {
+            slideInHorizontally(tween(450)) { -it / 4 } + fadeIn(tween(300, delayMillis = 80))
+        },
+        popExitTransition = {
+            slideOutHorizontally(tween(450)) { it / 4 } + fadeOut(tween(100))
+        }
+    ) {
+        composable("welcome") {
+            LoginBox(
+                sheetState = showSheet,
+                chosenName = chosenName,
+                onGetStarted = {
+                    navController.navigate("username") { launchSingleTop = true }
+                }
+            )
+        }
+        composable("username") {
+            SubPage("Username", back) {
+                EditNameScreen(
+                    editMode = false,
+                    chosenName = chosenName,
+                    onChosenNameChange = { chosenName = it },
+                    onShowLoginSheetChange = {
+                        if (it) {
+                            back()
+                            showSheet.value = true
+                        }
+                    },
+                    onSignInChange = {},
+                    onDismiss = back
+                )
+            }
+        }
     }
 }
 
@@ -61,7 +116,12 @@ private fun isValidEmail(email: String): Boolean {
 }
 
 @Composable
-fun LoginBox(modifier: Modifier = Modifier) {
+fun LoginBox(
+    sheetState: MutableState<Boolean>,
+    chosenName: String,
+    onGetStarted: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val isDark = isSystemInDarkTheme()
     var showCodeEnterer by remember { mutableStateOf(false) }
     var showSheet by remember { mutableStateOf(false) }
@@ -109,7 +169,7 @@ fun LoginBox(modifier: Modifier = Modifier) {
         )
 
         Button(
-            onClick = {}
+            onClick =  onGetStarted
         ) {
             Text(
                 "Get Started",
@@ -166,7 +226,7 @@ fun LoginBox(modifier: Modifier = Modifier) {
                                     val success = NetworkService.sendMail(mail = mail)
 
                                     if (!success) {
-                                        android.util.Log.e(
+                                        Log.e(
                                             "LoginScreen",
                                             "Failed to resend verification email"
                                         )

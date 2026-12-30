@@ -13,6 +13,7 @@ import com.Drakynem.Tichu.Logic.Friend
 import com.Drakynem.Tichu.Logic.FriendRequest
 import com.Drakynem.Tichu.Logic.Game
 import com.Drakynem.Tichu.Logic.Profile
+import com.Drakynem.Tichu.Logic.PickerSettingsEncoder
 import com.Drakynem.Tichu.Logic.ProfileStats
 import com.Drakynem.Tichu.Logic.Round
 import com.Drakynem.Tichu.Logic.SentRequest
@@ -32,6 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import android.util.Log
+import com.Drakynem.Tichu.Logic.PickerSettingsEncoder
 import org.json.JSONException
 import org.json.JSONObject
 import com.Drakynem.Tichu.Logic.SortBy
@@ -100,9 +102,7 @@ object NetworkService {
     //Profiles and Friends Stuff
     val profiles = MutableStateFlow<List<Profile>>(emptyList())
     val friends = MutableStateFlow<List<Friend>>(emptyList())
-    // TODO: profile images
     val friendRequestProfiles = MutableStateFlow<List<Profile>>(emptyList())
-    // TODO: friend request images
     val friendRequests = MutableStateFlow<List<FriendRequest>>(emptyList())
     val sentRequests = MutableStateFlow<List<SentRequest>>(emptyList())
 
@@ -110,6 +110,13 @@ object NetworkService {
     val statHistory = MutableStateFlow<Map<String, List<ProfileStats>>>(emptyMap())
     val eloHistory = MutableStateFlow<List<EloHistoryEntry>>(emptyList())
 
+    //Settings
+    val defaultTarget = MutableStateFlow<Int>(1000)
+    val showPingus = MutableStateFlow<Boolean>(true)
+    val defaultDragMode = MutableStateFlow<Boolean>(false)
+    val showAllPlayers = MutableStateFlow<Boolean>(true)
+    val sortbyPlayers = MutableStateFlow<SortBy>(SortBy.valueDown)
+    val sortbyStats = MutableStateFlow<SortBy>(SortBy.valueDown)
 
     private lateinit var keychain: KeychainStore
 
@@ -374,10 +381,10 @@ object NetworkService {
                 }
                 Log.d("NetworkService", "Current user ID: $currentUserId")
                 Log.d("NetworkService", "Fetched profile IDs")
+                Log.d("NetworkService", "Fetched profile URLs: ${profiles.value.map { it.profileImageUrl }}")
                 Log.d("NetworkService", "Fetched usernames")
             }
 
-            //TODO: fetchProfileImages()
             true
         } catch (e: IOException) {
             Log.e("NetworkService", "fetchProfiles network error: ${e.message}")
@@ -387,6 +394,11 @@ object NetworkService {
             false
         }
     }
+
+    fun profileImageUrl(path: String?): String? =
+        path?.substringAfterLast('/')
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { "${apiURL.value}/uploads/profile_images/$it" }
 
     suspend fun fetch(load: Boolean) = coroutineScope {
         val currentUserId = storage.userId.get()
@@ -423,13 +435,13 @@ object NetworkService {
                     }
 
                     // TODO: fetchSelectedProfilesStats()
+                    //TODO: fetchFriends
+                    //TODO : fetchFriendRequests
+                    //TODO: fetchProfileGames
+                    //TODO: fetchEloHistory
+                    async{ fetchProfileSettings(currentUserId)}
                 }
 
-                //TODO: fetchFriends
-                //TODO : fetchFriendRequests
-                //TODO: fetchProfileGames
-                //TODO: fetchEloHistory
-                //TODO: fetchProfileSettings
             )
         } finally {
             if (load) {
@@ -498,4 +510,69 @@ object NetworkService {
         }
 
     }
+
+    suspend fun fetchProfileSettings(profileId: Int){
+
+        val url = "${apiURL.value}/profile/$profileId/settings"
+        val request = authorizedRequest(url=url)
+
+        try{
+            val response = send(request)
+            val json = JSONObject(response.body)
+
+            val defaultTarget = json.opt("default_target") as? Int
+            if (defaultTarget != null){
+                NetworkService.defaultTarget.value = defaultTarget
+            }
+
+            val showPingu = json.opt("show_pingu") as? Boolean
+            if (showPingu != null){
+                NetworkService.showPingus.value = showPingu
+            }
+
+            val dragMode = json.opt("drag_mode") as? Boolean
+            if (dragMode != null){
+                NetworkService.defaultDragMode.value = dragMode
+            }
+
+            val showAll = json.opt("show_all_players") as? Boolean
+            if (showAll != null){
+                NetworkService.showAllPlayers.value = showAll
+            }
+
+            val sortPlayers = json.opt("sort_by_profiles") as? Int
+            if (sortPlayers != null){
+                NetworkService.sortbyPlayers.value = PickerSettingsEncoder(x=sortPlayers)
+            }
+            val sortStats = json.opt("sort_by_stats") as? Int
+            if (sortStats != null){
+                NetworkService.sortbyStats.value = PickerSettingsEncoder(x=sortStats)
+            }
+
+        }catch (e: IOException){
+            println("fetchProfileSettings failed: ${e.message}")
+
+        }
+    }
+    suspend fun updateProfileSettings(profileId: Int, target: Int, showPingu: Boolean, dragMode: Boolean, showAllPlayers: Boolean, sortByProfiles: SortBy, sortByStats: SortBy){
+        val url = "${apiURL.value}/profile/$profileId/settings"
+        val body = buildJsonObject {
+            put("default_target",NetworkService.defaultTarget.value)
+            put("show_pingu",NetworkService.showPingus.value)
+            put("drag_mode",NetworkService.defaultDragMode.value)
+            put("show_all_players",NetworkService.showAllPlayers.value)
+            put("sort_by_profiles",PickerSettingsEncoder(x=NetworkService.sortbyPlayers.value))
+            put("sort_by_stats",PickerSettingsEncoder(x=NetworkService.sortbyStats.value))
+        }.toString().toRequestBody("application/json".toMediaType())
+
+        val request = authorizedRequest(url,method="PATCH",body=body)
+
+        try{
+            val response = send(request)
+        }catch (e: IOException){
+            println("updateProfileSettings failed: ${e.message}")
+
+        }
+    }
+
 }

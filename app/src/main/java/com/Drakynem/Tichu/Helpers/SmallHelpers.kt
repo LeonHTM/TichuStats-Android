@@ -54,6 +54,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
+
 enum class CodeType(val length: Int) { Four(4), Six(6) }
 enum class TypingState { Typing, Valid, Invalid }
 enum class OtpStyle { RoundedBorder, Underlined }
@@ -192,3 +193,4 @@ fun OtpTextField(
         }
     )
 }
+

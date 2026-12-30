@@ -62,7 +62,9 @@ class Storage(context: Context) {
 
     val defaultTarget = pref(intPreferencesKey("defaultTarget"), 1000)
     val defaultAllowPingus = pref(booleanPreferencesKey("defaultAllowPingus"), true)
+
     val dragMode = pref(booleanPreferencesKey("dragMode"), false)
+    val showPingus = pref(booleanPreferencesKey("showPingus"), true)
     val showAllPlayers = pref(booleanPreferencesKey("showAllPlayers"), false)
     val sortByProfiles = sort("sortByProfiles", SortBy.nameDown)
     val sortByStats = sort("sortByStats", SortBy.valueDown)
