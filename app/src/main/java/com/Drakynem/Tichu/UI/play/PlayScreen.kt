@@ -100,18 +100,21 @@ fun PlayScreen() {
                 onClick = { /* secondary action */ },
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .offset(y = 35.dp)
+                    .offset(y = 15.dp)
                     .padding(start=16.dp),
                 containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.primary
             ) {
                 Row(
                     modifier = Modifier
-                        .padding(horizontal = 8.dp),
+                        .padding(horizontal = 8.dp)
+                        ,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
                         ImageVector.vectorResource(id = R.drawable.list_alt),
+                        modifier= Modifier
+                            .padding(end=5.dp),
                         contentDescription = "Secondary action"
                     )
                     Text("Edit Round")
@@ -121,7 +124,7 @@ fun PlayScreen() {
                 onClick = { /* secondary action */ },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .offset(y = 35.dp)
+                    .offset(y = 15.dp)
                     .padding(end=16.dp),
                 containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.primary
@@ -133,6 +136,8 @@ fun PlayScreen() {
                 ) {
                     Icon(
                         ImageVector.vectorResource(id = R.drawable.add),
+                        modifier= Modifier
+                            .padding(end=5.dp),
                         contentDescription = "Secondary action",
                     )
                     Text("Add Round")

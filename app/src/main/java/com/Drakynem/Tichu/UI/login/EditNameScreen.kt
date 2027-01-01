@@ -94,9 +94,10 @@ fun EditNameScreen(
         if (!isLengthValid || !isCharsetValid) return@LaunchedEffect
 
         isChecking = true
-        delay(300)
-        // SERVER: isAvailable = NetworkService.checkUsername(username = chosenName)
-        isAvailable = true
+        delay(250)
+        NetworkService.launchNetwork {
+            isAvailable = NetworkService.checkUsername(userName=chosenName)
+        }
         isChecking = false
     }
 
@@ -119,7 +120,9 @@ fun EditNameScreen(
 
                         if (editMode) {
                             scope.launch {
-                                // SERVER: NetworkService.updateUsername(profileId = userId, name = name)
+                                NetworkService.launchNetwork {
+                                    NetworkService.updateUsername(userName=chosenName)
+                                }
                                 prefs.edit()
                                     .putLong(
                                         "userNameTiming",

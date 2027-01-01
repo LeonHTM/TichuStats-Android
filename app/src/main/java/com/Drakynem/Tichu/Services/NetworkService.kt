@@ -44,6 +44,19 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
+import org.json.JSONArray
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.put
 
 
 enum class URLChoice{
@@ -118,14 +131,17 @@ object NetworkService {
     val sortbyPlayers = MutableStateFlow<SortBy>(SortBy.valueDown)
     val sortbyStats = MutableStateFlow<SortBy>(SortBy.valueDown)
 
+    //private vars and vals
     private lateinit var keychain: KeychainStore
+    private val client = OkHttpClient()
 
+    //authToken valdiates client to server after creating an account
     var authToken: String
         get() = keychain.get("authToken") ?: ""
         set(value) = keychain.set(value, "authToken")
 
+    //appToken validates client when before creating an account
     val appToken = BuildConfig.APP_TOKEN
-
 
     fun launchNetwork(
         block: suspend CoroutineScope.() -> Unit
@@ -147,8 +163,6 @@ object NetworkService {
             .header(name="Authorization", value="Bearer $authToken")
             .build()
 
-
-
     private fun appAuthorizedRequest(url:String, method: String = "Get", body: RequestBody? = null):Request =
 
             Request.Builder()
@@ -156,8 +170,6 @@ object NetworkService {
                 .method(method=method,body=body)
                 .header(name="Authorization",value="Bearer $appToken")
                 .build()
-
-    private val client = OkHttpClient()
 
     private suspend fun send(request: Request): ApiResponse =
         withContext(Dispatchers.IO) {
@@ -169,6 +181,26 @@ object NetworkService {
             }
         }
 
+
+    private suspend fun completeAuth(token: String, userId: Int) {
+        Log.e("NetworkService", "completeAuth() called, userId=$userId")
+        withContext(Dispatchers.Main) {
+            authToken = token
+            storage.userId.set(userId)
+            isLoading.value = true
+            SocketService.refreshAuth()
+        }
+
+        try {
+            // TODO: registerDevice(profileId = userId, deviceToken = pendingDeviceToken)
+            fetch(true)
+        } finally {
+            withContext(Dispatchers.Main) {
+                isLoading.value = false
+                println("Succefull completeAUth")
+            }
+        }
+    }
 
     suspend fun sendMail(mail:String): Boolean{
         val url: String = "${apiURL.value}/login/request-code"
@@ -187,6 +219,8 @@ object NetworkService {
             false
         }
     }
+
+
     suspend fun verifyLoginCode(mail: String, code: String, name: String): Boolean{
         val url: String = "${apiURL.value}/login/verify-code"
         val body = buildJsonObject {
@@ -238,28 +272,8 @@ object NetworkService {
             false
         }
 
-
-
     }
-    private suspend fun completeAuth(token: String, userId: Int) {
-        Log.e("NetworkService", "completeAuth() called, userId=$userId")
-        withContext(Dispatchers.Main) {
-            authToken = token
-            storage.userId.set(userId)
-            isLoading.value = true
-            // TODO: SocketService.refreshAuth()
-        }
 
-        try {
-            // TODO: registerDevice(profileId = userId, deviceToken = pendingDeviceToken)
-            fetch(true)
-        } finally {
-            withContext(Dispatchers.Main) {
-                isLoading.value = false
-                println("Succefull completeAUth")
-            }
-        }
-    }
     suspend fun addProfile(signupToken: String, name: String): Int? {
         val body = buildJsonObject {
             put("signup_token", signupToken)
@@ -310,7 +324,6 @@ object NetworkService {
             authToken = ""
             storage.userId.set(-69420)
             storage.userName.set("Unknown")
-            //TODO: DELETE USER IAMGE DATA
             storage.userElo.set(1000.0)
             storage.statsList.set(emptyList())
             storage.defaultTarget.set(1000)
@@ -434,18 +447,233 @@ object NetworkService {
                         throw CancellationException("Profile not found")
                     }
 
-                    // TODO: fetchSelectedProfilesStats()
-                    //TODO: fetchFriends
-                    //TODO : fetchFriendRequests
-                    //TODO: fetchProfileGames
-                    //TODO: fetchEloHistory
-                    async{ fetchProfileSettings(currentUserId)}
-                }
-
+                },
+                async{fetchFriends(profileId = currentUserId)},
+                async{fetchFriendRequests(profileId = currentUserId)},
+                async{fetchProfileGames(profileId = currentUserId)},
+                async{fetchEloHistory(profileId = currentUserId)},
+                async{fetchSelectedProfilesStats()},
+                async{ fetchProfileSettings(currentUserId)}
             )
         } finally {
             if (load) {
                 isLoading.value = false
+            }
+
+        }
+    }
+
+    // Needed to fecht Games
+    @Serializable
+    private data class ProfileGamesResponse(
+        val games: List<Game>
+    )
+
+    suspend fun fetchProfileGames(profileId: Int) {
+        val url = "${apiURL.value}/profile/$profileId/games"
+
+        try {
+            val response = send(authorizedRequest(url = url))
+
+            if (response.code !in 200..299) {
+                Log.e("NetworkService", "fetchProfileGames HTTP ${response.code}: ${response.body}")
+                return
+            }
+
+            val decoded = withContext(Dispatchers.Default) {
+                flexibleJson.decodeFromString<ProfileGamesResponse>(response.body)
+            }
+
+            val favDic = storage.favDic.get()
+
+            withContext(Dispatchers.Main) {
+                games.value = decoded.games.map { game ->
+                    game.copy(favorite = favDic[game.id] == 1)
+                }
+            }
+
+            // TODO: save the widget game data for widgets
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("NetworkService", "fetchProfileGames error: ${e.message}", e)
+        }
+    }
+
+
+
+
+    suspend fun fetchEloHistory(profileId: Int) {
+        val url = "${apiURL.value}/elo_history/$profileId"
+
+        try {
+            val response = send(authorizedRequest(url = url))
+
+            if (response.code !in 200..299) {
+                Log.e("NetworkService", "fetchEloHistory HTTP ${response.code}: ${response.body}")
+                return
+            }
+
+            val decoded = withContext(Dispatchers.Default) {
+                flexibleJson.decodeFromString<List<EloHistoryEntry>>(response.body)
+            }
+
+            // TODO:  save eloHistory, userName and userElo for widgets
+
+            withContext(Dispatchers.Main) {
+                eloHistory.value = decoded
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("NetworkService", "fetchEloHistory error: ${e.message}", e)
+        }
+    }
+
+
+    suspend fun fetchFriendRequests(profileId: Int){
+        val url = "${apiURL.value}/requests/$profileId/"
+        val request = authorizedRequest(url=url)
+
+        try{
+            val response = send(request)
+            if (response.code !in 200..299) {
+                Log.e("NetworkService", "fetchFriendRequests HTTP ${response.code}: ${response.body}")
+                return
+            }
+
+            val parsed = withContext(Dispatchers.Default) {
+                val array = JSONArray(response.body)
+
+                (0 until array.length()).mapNotNull { i ->
+                    val dict = array.optJSONObject(i) ?: return@mapNotNull null
+                    val id = dict.opt("id") as? Int ?: return@mapNotNull null
+                    val senderId = dict.opt("sender_id") as? Int ?: return@mapNotNull null
+
+                    FriendRequest(id = id, senderId = senderId)
+                }
+            }
+
+            val senderIds = parsed.map { it.senderId }.toSet()
+
+            withContext(Dispatchers.Main) {
+                friendRequests.value = parsed
+                friendRequestProfiles.value = profiles.value.filter { it.id in senderIds }
+            }
+        }catch (e: Exception) {
+            Log.e("NetworkService", "fetchFriends error: ${e.message}", e)
+        }
+    }
+    suspend fun fetchFriends(profileId: Int) {
+        val url = "${apiURL.value}/friends/$profileId"
+
+        try {
+            val response = send(authorizedRequest(url = url))
+
+            if (response.code !in 200..299) {
+                Log.e("NetworkService", "fetchFriends HTTP ${response.code}: ${response.body}")
+                return
+            }
+
+            val fetchedFriends = withContext(Dispatchers.Default) {
+                flexibleJson.parseToJsonElement(response.body).jsonArray.mapNotNull { element ->
+                    try {
+                        val profile = flexibleJson.decodeFromJsonElement<Profile>(element)
+                        val dateString = (element.jsonObject["friends_since"] as? JsonPrimitive)?.contentOrNull
+
+                        Friend(
+                            id = profile.id,
+                            profile = profile,
+                            friendsSince = dateString?.let { parseDate(it) }
+                        )
+                    } catch (e: IllegalArgumentException) {
+                        Log.e("NetworkService", "fetchFriends: skipping invalid entry: ${e.message}")
+                        null
+                    }
+                }
+            }
+
+            withContext(Dispatchers.Main) {
+                friends.value = fetchedFriends
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("NetworkService", "fetchFriends error: ${e.message}", e)
+        }
+    }
+
+    private fun parseDate(value: String): Instant? =
+        runCatching { OffsetDateTime.parse(value).toInstant() }
+            .recoverCatching { LocalDateTime.parse(value).toInstant(ZoneOffset.UTC) }
+            .getOrNull()
+
+
+    suspend fun fetchProfileStats(profileId: Int) = coroutineScope {
+        val timeframes = listOf("all_time", "year", "month", "week", "day")
+        val baseUrl = apiURL.value
+        val timezone = java.util.TimeZone.getDefault().id
+
+        // Fetch all timeframes in parallel
+        val results: Map<String, ProfileStats> = timeframes.map { timeframe ->
+            async(Dispatchers.IO) {
+                try {
+                    val url = "$baseUrl/profilesstats/$profileId"
+                        .toHttpUrlOrNull()
+                        ?.newBuilder()
+                        ?.addQueryParameter("timeframe", timeframe)
+                        ?.addQueryParameter("timezone", timezone)
+                        ?.build()
+                        ?: return@async null
+
+                    val response = send(authorizedRequest(url = url.toString()))
+
+                    if (response.code !in 200..299) {
+                        Log.e("NetworkService", "fetchProfileStats ($timeframe) HTTP ${response.code}: ${response.body}")
+                        return@async null
+                    }
+
+                    val stats = withContext(Dispatchers.Default) {
+                        flexibleJson.decodeFromString<ProfileStats>(response.body)
+                    }
+                    timeframe to stats
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e("NetworkService", "fetchProfileStats error ($timeframe): ${e.message}", e)
+                    null
+                }
+            }
+        }.awaitAll().filterNotNull().toMap()
+
+        // Apply the results on the main thread
+        withContext(Dispatchers.Main) {
+            profiles.value = profiles.value.map { profile ->
+                if (profile.id != profileId) return@map profile
+
+                Log.d("NetworkService", "Fetched stats for: ${profile.name ?: "Unknown"}")
+                profile.copy(
+                    allTime = results["all_time"] ?: profile.allTime,
+                    year = results["year"] ?: profile.year,
+                    month = results["month"] ?: profile.month,
+                    week = results["week"] ?: profile.week,
+                    day = results["day"] ?: profile.day
+                )
+            }
+        }
+    }
+
+
+    suspend fun fetchSelectedProfilesStats() = coroutineScope {
+        val userId = storage.userId.get()
+        val profileIds = (storage.statsList.get() + userId).distinct()
+
+        profileIds.forEach { profileId ->
+            launch {
+                fetchProfileStats(profileId)
+
+                // TODO: when widgets are implemented, save the current user's
+                // name, Elo and stats here (if profileId == userId)
             }
         }
     }
@@ -458,9 +686,9 @@ object NetworkService {
 
         awaitAll(
             async { fetchOwnProfile() },
-            //async { fetchFriends(profileId = currentUserId) },
-            //async { fetchFriendRequests(profileId = currentUserId) },
-            //async { fetchProfileSettings(profileId = currentUserId) }
+            async { fetchFriends(profileId = currentUserId) },
+            async { fetchFriendRequests(profileId = currentUserId) },
+            async { fetchProfileSettings(profileId = currentUserId) }
         )
     }
 
@@ -572,6 +800,91 @@ object NetworkService {
         }catch (e: IOException){
             println("updateProfileSettings failed: ${e.message}")
 
+        }
+    }
+
+    suspend fun checkEmail(email:String): Boolean{
+        val url = "${apiURL.value}/check_email"
+        val body = buildJsonObject {
+            put("email",email)
+        }.toString().toRequestBody("application/json".toMediaType())
+
+        val request = appAuthorizedRequest(url=url,method="POST",body=body)
+
+        try{
+            val response = send(request)
+
+            if (response.code !in 200..299) {
+                Log.e("NetworkService", "checkMail failed: HTTP ${response.code}: ${response.body}")
+                return false
+            }
+            val json = JSONObject(response.body)
+            val exists = json.opt("exists") as? Boolean ?: return false
+            return exists
+
+        }catch (e: IOException){
+            println("checkMail failed: ${e.message}")
+            return false
+
+        }
+
+
+    }
+    suspend fun checkUsername(userName:String):Boolean{
+        val url = apiURL.value.toHttpUrlOrNull()
+            ?.newBuilder()
+            ?.addPathSegment("check_username")
+            ?.addPathSegment(userName)
+            ?.build()
+            ?: return false
+
+        val request = authorizedRequest(url = url.toString())
+
+        try{
+            val response = send(request)
+
+            if (response.code !in 200..299) {
+                Log.e("NetworkService", "checkUserName failed: HTTP ${response.code}: ${response.body}")
+                return false
+            }
+            val json = JSONObject(response.body)
+            val available = json.opt("available") as? Boolean ?: return false
+            return available
+
+        }catch (e: IOException){
+            println("checkName failed: ${e.message}")
+            return false
+
+        }
+    }
+
+    suspend fun updateUsername(userName:String){
+        val currentUserId = NetworkService.storage.userId.get()
+        val url = "${apiURL.value}/update_username/${currentUserId}"
+
+        val body = buildJsonObject {
+            put("name",userName)
+        }.toString().toRequestBody("application/json".toMediaType())
+
+        val request = authorizedRequest(url=url,method="PATCH",body=body)
+
+        try{
+            val response = send(request)
+
+            if(response.code !in 200..299){
+                Log.e("NetworkService", "updateUserName failed: HTTP ${response.code}: ${response.body}")
+            }
+
+            withContext(Dispatchers.Main){
+                profiles.value = profiles.value.map { profile ->
+                    if (profile.id == currentUserId) profile.copy(name = userName) else profile
+                }
+            }
+
+
+        }catch (e: IOException){
+            println("updateUsername failed: ${e.message}")
+            return
         }
     }
 
